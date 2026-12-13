@@ -4,16 +4,31 @@ import { esAdminSesion, esTrabajadorSesion, type SesionUsuario } from '../../dat
 const enlaces = [
   { texto: 'Inicio', href: '#/inicio', pagina: 'inicio' },
   { texto: 'Catálogo', href: '#/catalogo', pagina: 'catalogo' },
+  { texto: 'Noticias', href: '#/noticias', pagina: 'noticias', nuevo: true },
+  { texto: 'Comunidad', href: '#/comunidad', pagina: 'comunidad' },
   { texto: 'Puntos y recompensas', href: '#/puntos', pagina: 'puntos' },
   { texto: 'Editoriales', href: '#/editoriales', pagina: 'editoriales' },
   { texto: 'Mi Biblioteca', href: '#/biblioteca', pagina: 'biblioteca' },
-  { texto: 'Próximamente', href: '#/proximamente', pagina: 'proximamente', nuevo: true },
-  { texto: 'Mi cuenta', href: '#/cuenta' },
+  { texto: 'Próximamente', href: '#/proximamente', pagina: 'proximamente' },
+  { texto: 'Mi cuenta', href: '#/cuenta', pagina: 'cuenta' },
 ];
+
+export type PaginaActiva =
+  | 'inicio'
+  | 'catalogo'
+  | 'noticias'
+  | 'comunidad'
+  | 'puntos'
+  | 'editoriales'
+  | 'biblioteca'
+  | 'proximamente'
+  | 'cuenta'
+  | 'carrito'
+  | 'admin';
 
 interface CabeceraProps {
   cantidadCarrito: number;
-  paginaActiva: 'inicio' | 'catalogo' | 'puntos' | 'editoriales' | 'biblioteca' | 'proximamente' | 'carrito' | 'admin';
+  paginaActiva: PaginaActiva;
   sesion: SesionUsuario | null;
   alCerrarSesion: () => void;
 }

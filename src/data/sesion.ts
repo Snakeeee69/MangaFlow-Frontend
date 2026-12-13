@@ -5,6 +5,9 @@ export interface SesionUsuario {
   email?: string;
   nombre?: string;
   username?: string;
+  telefono?: string;
+  direccion?: string;
+  fotoPerfil?: string;
   registradoEn?: string;
   points?: number;
   puntos?: number;

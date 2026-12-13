@@ -22,6 +22,45 @@ interface MangaBackend {
   proximamenteFisico?: boolean;
 }
 
+export interface ComentarioNoticiaBackend {
+  id: number;
+  autor: string;
+  texto: string;
+  fecha: string;
+}
+
+export interface NoticiaAnime {
+  id: number;
+  titulo: string;
+  resumen: string;
+  contenido: string;
+  categoria: string;
+  imagen: string;
+  fechaPublicacion: string;
+  autor: string;
+  comentarios?: ComentarioNoticiaBackend[];
+}
+
+export interface ComentarioPeticion {
+  id: number;
+  autor: string;
+  contenido: string;
+  fecha: string;
+}
+
+export interface PeticionComunidad {
+  id: number;
+  titulo: string;
+  descripcion: string;
+  autor: string;
+  imagen?: string;
+  votosSi: number;
+  votosNo: number;
+  miVoto?: 'SI' | 'NO' | null;
+  fecha: string;
+  comentarios: ComentarioPeticion[];
+}
+
 const headersCatalogo = (conJson = false): Record<string, string> => {
   const headers: Record<string, string> = {};
   if (conJson) headers['Content-Type'] = 'application/json';
@@ -72,9 +111,7 @@ const extraerError = async (respuesta: Response, respaldo: string): Promise<stri
     if (Array.isArray(data.details) && data.details.length > 0) return data.details.join(' · ');
     if (typeof data.message === 'string' && data.message) return data.message;
     if (typeof data.error === 'string' && data.error) return data.error;
-  } catch {
-    // Ignorar error de parseo
-  }
+  } catch {}
   return respaldo;
 };
 
@@ -121,4 +158,115 @@ export const eliminarMangaApi = async (id: number): Promise<void> => {
     headers: headersCatalogo(false),
   });
   if (!respuesta.ok) throw new Error(await extraerError(respuesta, 'Error al eliminar el manga'));
+};
+
+export const subirPortadaMangaApi = async (mangaId: number, archivo: File): Promise<MangaCatalogo> => {
+  const formData = new FormData();
+  formData.append('archivo', archivo);
+
+  const token = obtenerTokenGuardado();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const respuesta = await fetch(`${BASE_CATALOGO}/${mangaId}/imagen`, {
+    method: 'POST',
+    headers,
+    body: formData,
+  });
+  if (!respuesta.ok) throw new Error(await extraerError(respuesta, 'Error al subir la imagen del manga'));
+  return mapDesdeBackend(await respuesta.json());
+};
+
+export const obtenerNoticiasApi = async (): Promise<NoticiaAnime[]> => {
+  const respuesta = await fetch(`${API_URL}/mangas/noticias`);
+  if (!respuesta.ok) throw new Error('No se pudieron cargar las noticias');
+  return respuesta.json() as Promise<NoticiaAnime[]>;
+};
+
+export const crearNoticiaApi = async (formData: FormData): Promise<NoticiaAnime> => {
+  const token = obtenerTokenGuardado();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const respuesta = await fetch(`${API_URL}/mangas/noticias`, {
+    method: 'POST',
+    headers,
+    body: formData,
+  });
+  if (!respuesta.ok) throw new Error(await extraerError(respuesta, 'No se pudo publicar la noticia'));
+  return respuesta.json() as Promise<NoticiaAnime>;
+};
+
+export const comentarNoticiaApi = async (
+  noticiaId: number,
+  autor: string,
+  texto: string,
+): Promise<NoticiaAnime> => {
+  const respuesta = await fetch(`${API_URL}/mangas/noticias/${noticiaId}/comentarios`, {
+    method: 'POST',
+    headers: headersCatalogo(true),
+    body: JSON.stringify({ autor, texto }),
+  });
+  if (!respuesta.ok) throw new Error(await extraerError(respuesta, 'No se pudo publicar el comentario'));
+  return respuesta.json() as Promise<NoticiaAnime>;
+};
+
+export const obtenerPeticionesApi = async (personaId?: number): Promise<PeticionComunidad[]> => {
+  const query = personaId ? `?personaId=${personaId}` : '';
+  const respuesta = await fetch(`${API_URL}/mangas/comunidad/peticiones${query}`);
+  if (!respuesta.ok) throw new Error('No se pudieron cargar las peticiones');
+  return respuesta.json() as Promise<PeticionComunidad[]>;
+};
+
+export const crearPeticionApi = async (formData: FormData): Promise<PeticionComunidad> => {
+  const token = obtenerTokenGuardado();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const respuesta = await fetch(`${API_URL}/mangas/comunidad/peticiones`, {
+    method: 'POST',
+    headers,
+    body: formData,
+  });
+  if (!respuesta.ok) throw new Error(await extraerError(respuesta, 'No se pudo crear la petición'));
+  return respuesta.json() as Promise<PeticionComunidad>;
+};
+
+export const votarPeticionApi = async (
+  peticionId: number,
+  personaId: number,
+  voto: 'SI' | 'NO',
+): Promise<PeticionComunidad> => {
+  const respuesta = await fetch(`${API_URL}/mangas/comunidad/peticiones/${peticionId}/votar`, {
+    method: 'POST',
+    headers: headersCatalogo(true),
+    body: JSON.stringify({ personaId, voto }),
+  });
+  if (!respuesta.ok) throw new Error(await extraerError(respuesta, 'No se pudo registrar el voto'));
+  return respuesta.json() as Promise<PeticionComunidad>;
+};
+
+export const comentarPeticionApi = async (
+  peticionId: number,
+  autor: string,
+  contenido: string,
+): Promise<PeticionComunidad> => {
+  const respuesta = await fetch(`${API_URL}/mangas/comunidad/peticiones/${peticionId}/comentarios`, {
+    method: 'POST',
+    headers: headersCatalogo(true),
+    body: JSON.stringify({ autor, contenido }),
+  });
+  if (!respuesta.ok) throw new Error(await extraerError(respuesta, 'No se pudo publicar el comentario'));
+  return respuesta.json() as Promise<PeticionComunidad>;
+};
+
+export const consultarPkoApi = async (pregunta: string): Promise<string> => {
+  const respuesta = await fetch(`${API_URL}/mangas/pko/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pregunta }),
+  });
+  if (!respuesta.ok) throw new Error('P-KO no está disponible en este momento');
+  const data = await respuesta.json() as { respuesta: string };
+  return data.respuesta;
 };

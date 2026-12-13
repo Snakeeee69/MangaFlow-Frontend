@@ -8,6 +8,10 @@ import {
   canjearPuntosApi,
   obtenerCuentaPuntosApi,
 } from '../services/puntosService';
+import {
+  obtenerIntercambiosPorPersonaApi,
+  registrarIntercambioApi,
+} from '../services/formulariosService';
 
 interface EntregaCertificada {
   id: number;
@@ -30,6 +34,11 @@ const obtenerPersonaIdDeSesion = (sesion: SesionUsuario | null): number | null =
   if (typeof candidato === 'number' && Number.isFinite(candidato) && candidato > 0) return candidato;
   if (typeof candidato === 'string' && /^\d+$/.test(candidato.trim())) return Number(candidato.trim());
   return null;
+};
+
+const colorPorEstado = (label: string) => {
+  const encontrado = estadosCertificacion.find(e => e.label === label);
+  return encontrado?.color ?? 'text-success';
 };
 
 export const Puntos = ({ sesion, alActualizarSesion }: PuntosProps) => {
@@ -70,6 +79,22 @@ export const Puntos = ({ sesion, alActualizarSesion }: PuntosProps) => {
       .catch(err => {
         console.warn('No se pudo sincronizar el saldo con puntos-service:', err);
       });
+
+    obtenerIntercambiosPorPersonaApi(personaId)
+      .then(lista => {
+        if (cancelado || lista.length === 0) return;
+        setHistorial(
+          lista.map(item => ({
+            id: item.id,
+            titulo: item.serieTitulo,
+            tomo: item.tomo,
+            estado: item.estadoConservacion,
+            color: colorPorEstado(item.estadoConservacion),
+            puntos: item.puntosAcreditados,
+          })),
+        );
+      })
+      .catch(() => {});
 
     return () => {
       cancelado = true;
@@ -160,6 +185,14 @@ export const Puntos = ({ sesion, alActualizarSesion }: PuntosProps) => {
           `Entrega manga usado: ${manga.titulo} Tomo ${tomoNumero} (${estado.label})`,
         );
         nuevoSaldo = cuentaActualizada.saldo;
+
+        await registrarIntercambioApi({
+          personaId,
+          serieTitulo: manga.titulo,
+          tomo: tomoNumero,
+          estadoConservacion: estado.label,
+          puntosAcreditados: estado.puntos,
+        }).catch(() => {});
       }
 
       if (!guardarPuntos(nuevoSaldo)) return;
@@ -338,11 +371,6 @@ export const Puntos = ({ sesion, alActualizarSesion }: PuntosProps) => {
                 <button className="btn-magenta w-100 mt-2" type="submit" disabled={procesandoEntrega}>
                   {procesandoEntrega ? 'Acreditando puntos...' : 'Entregar y reclamar puntos'}
                 </button>
-                {!usuarioAutenticado && (
-                  <p className="text-secondary small mt-3 mb-0">
-                    Inicia sesión para registrar una entrega y recibir puntos.
-                  </p>
-                )}
               </form>
             </div>
           </div>
@@ -363,7 +391,7 @@ export const Puntos = ({ sesion, alActualizarSesion }: PuntosProps) => {
                         <i className={`fa-solid fa-circle-check ${entrega.color} fs-5`} aria-hidden="true" />
                         <div>
                           <h3 className="text-white fw-bold mb-0 fs-6">{entrega.titulo} — Tomo {entrega.tomo}</h3>
-                          <span className="text-secondary points-history-detail">{entrega.estado} · Hoy</span>
+                          <span className="text-secondary points-history-detail">{entrega.estado} · Registrado</span>
                         </div>
                       </div>
                       <span className={`fw-bold ${entrega.color}`}>

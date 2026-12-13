@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   cargarMetricasAdmin,
@@ -19,7 +19,15 @@ import {
   cambiarEstadoMangaApi,
   crearMangaApi,
   eliminarMangaApi,
+  subirPortadaMangaApi,
 } from '../services/catalogoService';
+import {
+  actualizarEstadoFormularioApi,
+  eliminarFormularioApi,
+  obtenerFormulariosApi,
+  type EstadoFormulario,
+  type FormularioContactoResponse,
+} from '../services/formulariosService';
 import {
   obtenerInventariosApi,
   sincronizarStockMangaApi,
@@ -66,6 +74,12 @@ const formatearCLP = (valor: number) => `$${Math.round(valor).toLocaleString('es
 const badgeEstadoPedido = (estado: PedidoBackendResponse['estado']) => {
   if (estado === 'CONFIRMADO') return 'bg-success';
   if (estado === 'CANCELADO') return 'bg-danger';
+  return 'bg-warning text-dark';
+};
+
+const badgeEstadoFormulario = (estado: EstadoFormulario) => {
+  if (estado === 'RESPONDIDO') return 'bg-success';
+  if (estado === 'LEIDO') return 'bg-info text-dark';
   return 'bg-warning text-dark';
 };
 
@@ -151,10 +165,15 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
   const [verArchivados, setVerArchivados] = useState(false);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [formulario, setFormulario] = useState(formularioInicial);
+  const [archivoPortada, setArchivoPortada] = useState<File | null>(null);
+  const [previewPortada, setPreviewPortada] = useState('');
+  const [subiendoPortadaId, setSubiendoPortadaId] = useState<number | null>(null);
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
   const [metricas, setMetricas] = useState<MetricasAdmin>(cargarMetricasAdmin);
   const [pedidosBackend, setPedidosBackend] = useState<PedidoBackendResponse[]>([]);
+  const [formulariosBackend, setFormulariosBackend] = useState<FormularioContactoResponse[]>([]);
+  const [respuestasFormulario, setRespuestasFormulario] = useState<Record<number, string>>({});
   const [stockPorManga, setStockPorManga] = useState<Record<number, number>>({});
   const [stockMinimoPorManga, setStockMinimoPorManga] = useState<Record<number, number>>({});
 
@@ -187,6 +206,19 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
       })
       .catch(err => console.warn('No se pudieron cargar pedidos desde pedidos-service:', err));
 
+    obtenerFormulariosApi()
+      .then(lista => {
+        if (!cancelado) {
+          setFormulariosBackend(lista);
+          const mapaRespuestas: Record<number, string> = {};
+          lista.forEach(f => {
+            if (f.respuestaAdmin) mapaRespuestas[f.id] = f.respuestaAdmin;
+          });
+          setRespuestasFormulario(mapaRespuestas);
+        }
+      })
+      .catch(err => console.warn('No se pudieron cargar formularios desde formularios-service:', err));
+
     return () => {
       cancelado = true;
     };
@@ -212,6 +244,32 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
     setFormulario(actual => ({ ...actual, [campo]: valor }));
   };
 
+  const seleccionarArchivoPortada = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    setArchivoPortada(file);
+    setPreviewPortada(file ? URL.createObjectURL(file) : '');
+  };
+
+  const cambiarPortadaMangaExistente = async (manga: MangaCatalogo, e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setMensaje('');
+    setSubiendoPortadaId(manga.id);
+
+    try {
+      const actualizado = await subirPortadaMangaApi(manga.id, file);
+      alGuardarCatalogo(mangas.map(item => item.id === manga.id ? actualizado : item));
+      setMensaje(`Portada de "${manga.titulo}" actualizada en el servidor.`);
+    } catch {
+      const urlLocal = URL.createObjectURL(file);
+      alGuardarCatalogo(mangas.map(item => item.id === manga.id ? { ...item, imagen: urlLocal } : item));
+      setMensaje(`Portada de "${manga.titulo}" actualizada localmente.`);
+    } finally {
+      setSubiendoPortadaId(null);
+    }
+  };
+
   const guardarNuevoManga = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
@@ -228,7 +286,7 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
     }
 
     try {
-      const creado = await crearMangaApi({
+      let creado = await crearMangaApi({
         titulo,
         precio,
         precioDigital: PRECIO_MANGA_DIGITAL,
@@ -242,12 +300,22 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
         stock,
       });
 
+      if (archivoPortada) {
+        try {
+          creado = await subirPortadaMangaApi(creado.id, archivoPortada);
+        } catch {
+          creado = { ...creado, imagen: previewPortada || creado.imagen };
+        }
+      }
+
       const invCreado = await sincronizarStockMangaApi(creado.id, stock);
       setStockPorManga(prev => ({ ...prev, [creado.id]: invCreado.stock }));
       setStockMinimoPorManga(prev => ({ ...prev, [creado.id]: invCreado.stockMinimo }));
 
       alGuardarCatalogo([...mangas, { ...creado, stock: invCreado.stock }]);
       setFormulario(formularioInicial);
+      setArchivoPortada(null);
+      setPreviewPortada('');
       setMostrarFormulario(false);
       setMensaje(`${creado.titulo} se guardó en MySQL con ${invCreado.stock} unidades en inventario.`);
     } catch (err) {
@@ -317,6 +385,30 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
     }
   };
 
+  const gestionarFormulario = async (id: number, estado: EstadoFormulario) => {
+    setError('');
+    try {
+      const respuestaTexto = respuestasFormulario[id] ?? '';
+      const actualizado = await actualizarEstadoFormularioApi(id, estado, respuestaTexto);
+      setFormulariosBackend(prev => prev.map(f => f.id === id ? actualizado : f));
+      setMensaje(`Consulta #${id} marcada como ${actualizado.estado}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo actualizar la consulta.');
+    }
+  };
+
+  const borrarFormulario = async (id: number) => {
+    if (!window.confirm(`¿Eliminar la consulta #${id} de la base de datos?`)) return;
+    setError('');
+    try {
+      await eliminarFormularioApi(id);
+      setFormulariosBackend(prev => prev.filter(f => f.id !== id));
+      setMensaje(`Consulta #${id} eliminada correctamente.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo eliminar la consulta.');
+    }
+  };
+
   return (
     <main className="container admin-page py-4 py-lg-5">
       <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
@@ -330,8 +422,8 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
           </h1>
           <p className="text-secondary mb-0">
             {esAdministrador
-              ? 'Gestiona el catálogo, el inventario en MySQL y los pedidos de MangaFlow.'
-              : 'Agrega mangas, actualiza stock en inventario, archiva títulos y gestiona pedidos.'}
+              ? 'Gestiona el catálogo, el inventario en MySQL, los pedidos y las consultas de MangaFlow.'
+              : 'Agrega mangas, actualiza stock en inventario, archiva títulos, gestiona pedidos y responde consultas.'}
           </p>
         </div>
         <span className={`admin-role-badge ${esAdministrador ? '' : 'staff'}`}>
@@ -470,6 +562,85 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
         )}
       </section>
 
+      <section className="admin-catalog-panel p-3 p-md-4 rounded-4 mb-4" aria-labelledby="admin-forms-title">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h2 id="admin-forms-title" className="text-white fw-bold fs-5 mb-1">Mensajes de contacto (MySQL)</h2>
+            <p className="text-secondary small mb-0">Consultas enviadas desde el formulario público.</p>
+          </div>
+          <span className="admin-role-badge">
+            {formulariosBackend.length} {formulariosBackend.length === 1 ? 'mensaje' : 'mensajes'}
+          </span>
+        </div>
+
+        {formulariosBackend.length === 0 ? (
+          <p className="text-secondary text-center py-4 mb-0">Todavía no hay consultas registradas en la base de datos.</p>
+        ) : (
+          <div className="d-flex flex-column gap-2">
+            {formulariosBackend.map(item => (
+              <details className="admin-order-card p-3 rounded-3" key={item.id}>
+                <summary className="admin-order-summary">
+                  <span className="min-w-0">
+                    <strong className="text-white d-inline-block me-2">#{item.id} · {item.asunto}</strong>
+                    <span className={`badge ${badgeEstadoFormulario(item.estado)}`}>{item.estado}</span>
+                    <span className="text-secondary small d-block">
+                      {item.nombre} ({item.correo}){item.telefono ? ` · ${item.telefono}` : ''}
+                    </span>
+                  </span>
+                  <span className="text-secondary small text-nowrap">
+                    {new Date(item.fechaCreacion).toLocaleDateString('es-CL')}
+                  </span>
+                </summary>
+                <div className="admin-order-details mt-3 pt-3">
+                  <p className="text-white small mb-3" style={{ whiteSpace: 'pre-wrap' }}>{item.mensaje}</p>
+                  <div className="mb-3">
+                    <label className="form-label text-secondary small" htmlFor={`resp-form-${item.id}`}>
+                      Nota interna / Respuesta registrada
+                    </label>
+                    <textarea
+                      id={`resp-form-${item.id}`}
+                      className="form-control admin-input"
+                      rows={2}
+                      value={respuestasFormulario[item.id] ?? ''}
+                      onChange={e => setRespuestasFormulario(prev => ({ ...prev, [item.id]: e.target.value }))}
+                      placeholder="Escribe una nota o respuesta..."
+                    />
+                  </div>
+                  <div className="d-flex flex-wrap justify-content-end gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-info"
+                      onClick={() => void gestionarFormulario(item.id, 'LEIDO')}
+                    >
+                      <i className="fa-solid fa-eye me-1" aria-hidden="true" />
+                      Marcar leído
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-success"
+                      onClick={() => void gestionarFormulario(item.id, 'RESPONDIDO')}
+                    >
+                      <i className="fa-solid fa-reply me-1" aria-hidden="true" />
+                      Guardar respuesta
+                    </button>
+                    {esAdministrador && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => void borrarFormulario(item.id)}
+                      >
+                        <i className="fa-solid fa-trash me-1" aria-hidden="true" />
+                        Eliminar
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </details>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section className="admin-catalog-panel p-3 p-md-4 rounded-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
           <div>
@@ -522,10 +693,31 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
                   {generosCatalogo.filter(opcion => opcion !== 'Todos').map(opcion => <option key={opcion}>{opcion}</option>)}
                 </select>
               </div>
-              <div className="col-12">
-                <label className="form-label text-secondary small" htmlFor="admin-imagen">Ruta de portada (opcional)</label>
-                <input id="admin-imagen" className="form-control admin-input" value={formulario.imagen} onChange={event => actualizarCampo('imagen', event.target.value)} placeholder="/images/catalogo/portada.jpg" />
+              <div className="col-md-6">
+                <label className="form-label text-secondary small" htmlFor="admin-portada-file">Subir portada desde archivo</label>
+                <input
+                  id="admin-portada-file"
+                  type="file"
+                  accept="image/*"
+                  className="form-control admin-input"
+                  onChange={seleccionarArchivoPortada}
+                />
               </div>
+              <div className="col-md-6">
+                <label className="form-label text-secondary small" htmlFor="admin-imagen">O ruta/URL manual (opcional)</label>
+                <input
+                  id="admin-imagen"
+                  className="form-control admin-input"
+                  value={formulario.imagen}
+                  onChange={event => actualizarCampo('imagen', event.target.value)}
+                  placeholder="/images/catalogo/portada.jpg"
+                />
+              </div>
+              {previewPortada && (
+                <div className="col-12">
+                  <img src={previewPortada} alt="Vista previa de portada" className="rounded-2" style={{ maxHeight: '130px' }} />
+                </div>
+              )}
               <div className="col-12">
                 <label className="form-label text-secondary small" htmlFor="admin-sinopsis">Sinopsis (opcional)</label>
                 <textarea id="admin-sinopsis" className="form-control admin-input" rows={3} value={formulario.sinopsis} onChange={event => actualizarCampo('sinopsis', event.target.value)} maxLength={1000} />
@@ -566,10 +758,29 @@ export const Admin = ({ mangas, alGuardarCatalogo, rol }: AdminProps) => {
 
             return (
               <article className={`admin-manga-row p-3 rounded-3 ${activo ? '' : 'is-archived'}`} key={manga.id}>
-                <img className="admin-manga-cover rounded-2" src={manga.imagen} alt="" onError={event => {
-                  event.currentTarget.onerror = null;
-                  event.currentTarget.src = '/images/logo/logoMangaFlow.png';
-                }} />
+                <div className="position-relative flex-shrink-0">
+                  <img className="admin-manga-cover rounded-2" src={manga.imagen} alt="" onError={event => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = '/images/logo/logoMangaFlow.png';
+                  }} />
+                  <label
+                    htmlFor={`portada-manga-${manga.id}`}
+                    className="btn btn-sm btn-dark position-absolute bottom-0 end-0 m-1 p-1 border border-secondary"
+                    style={{ lineHeight: 1, cursor: 'pointer' }}
+                    title="Cambiar portada"
+                  >
+                    <i className={`fa-solid ${subiendoPortadaId === manga.id ? 'fa-spinner fa-spin' : 'fa-camera'} extra-small text-white`} aria-hidden="true" />
+                  </label>
+                  <input
+                    id={`portada-manga-${manga.id}`}
+                    type="file"
+                    accept="image/*"
+                    className="visually-hidden"
+                    onChange={e => void cambiarPortadaMangaExistente(manga, e)}
+                    disabled={subiendoPortadaId === manga.id}
+                  />
+                </div>
+
                 <div className="flex-grow-1 min-w-0">
                   <div className="d-flex flex-wrap align-items-center gap-2">
                     <h3 className="text-white fw-semibold fs-6 mb-0 text-truncate">{manga.titulo}</h3>

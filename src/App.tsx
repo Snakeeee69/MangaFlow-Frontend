@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Cabecera } from './componentes/organismos/Cabecera';
+import { Cabecera, type PaginaActiva } from './componentes/organismos/Cabecera';
 import { PiePagina } from './componentes/organismos/PiePagina';
+import { AsistentePko } from './componentes/organismos/AsistentePko';
 import { Carritos } from './paginas/Carritos';
 import { Catalogo } from './paginas/Catalogo';
 import { Admin } from './paginas/Admin';
@@ -15,6 +16,8 @@ import { Login } from './paginas/Login';
 import { MangaDetalle } from './paginas/MangaDetalle';
 import { Puntos } from './paginas/Puntos';
 import { Proximamente } from './paginas/Proximamente';
+import { Noticias } from './paginas/Noticias';
+import { Comunidad } from './paginas/Comunidad';
 import { SobreNosotros } from './paginas/SobreNosotros';
 import { Contacto } from './paginas/Contacto';
 import { cargarCarrito, contarItemsCarrito, type CarritoItem } from './data/carrito';
@@ -38,21 +41,28 @@ const Aplicacion = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const ultimaRutaVisitada = useRef<string | null>(null);
-  const paginaActiva = location.pathname === '/catalogo'
+
+  const paginaActiva: PaginaActiva = location.pathname === '/catalogo'
     ? 'catalogo'
-    : location.pathname === '/puntos'
-      ? 'puntos'
-      : location.pathname.startsWith('/editoriales')
-        ? 'editoriales'
-        : location.pathname === '/biblioteca'
-          ? 'biblioteca'
-          : location.pathname === '/proximamente'
-            ? 'proximamente'
-            : location.pathname === '/admin'
-              ? 'admin'
-              : location.pathname === '/carrito'
-                ? 'carrito'
-          : 'inicio';
+    : location.pathname === '/noticias'
+      ? 'noticias'
+      : location.pathname === '/comunidad'
+        ? 'comunidad'
+        : location.pathname === '/puntos'
+          ? 'puntos'
+          : location.pathname.startsWith('/editoriales')
+            ? 'editoriales'
+            : location.pathname === '/biblioteca'
+              ? 'biblioteca'
+              : location.pathname === '/proximamente'
+                ? 'proximamente'
+                : location.pathname === '/cuenta'
+                  ? 'cuenta'
+                  : location.pathname === '/admin'
+                    ? 'admin'
+                    : location.pathname === '/carrito'
+                      ? 'carrito'
+                      : 'inicio';
 
   useEffect(() => {
     if (ultimaRutaVisitada.current === location.pathname) return;
@@ -206,6 +216,8 @@ const Aplicacion = () => {
               />
             )}
           />
+          <Route path="/noticias" element={<Noticias sesion={sesion} />} />
+          <Route path="/comunidad" element={<Comunidad sesion={sesion} />} />
           <Route path="/puntos" element={<Puntos sesion={sesion} alActualizarSesion={actualizarSesion} />} />
           <Route path="/biblioteca" element={<Biblioteca sesion={sesion} />} />
           <Route path="/proximamente" element={<Proximamente />} />
@@ -266,6 +278,7 @@ const Aplicacion = () => {
           <Route path="*" element={<Navigate to="/inicio" replace />} />
         </Routes>
       </div>
+      <AsistentePko mangas={catalogo} />
       <PiePagina />
     </div>
   );

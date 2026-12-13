@@ -20,6 +20,8 @@ export const PiePagina = () => (
           <ul className="footer-links">
             <li><a href="#/inicio">Inicio</a></li>
             <li><a href="#/catalogo">Catálogo</a></li>
+            <li><a href="#/noticias">Noticias</a></li>
+            <li><a href="#/comunidad">Comunidad</a></li>
             <li><a href="#/editoriales">Editoriales</a></li>
             <li><a href="#/puntos">Puntos y recompensas</a></li>
             <li><a href="#/sobre-nosotros">Sobre nosotros</a></li>
