@@ -3,37 +3,37 @@ const hojaRuta = [
     icono: 'fa-robot',
     version: 'v1.2 IA',
     titulo: 'Asistente IA "P-ko"',
-    descripcion: 'Un asistente inteligente capacitado para dar recomendaciones personalizadas, guiarte en el orden de lectura correcto de sagas complejas y comparar ediciones de tomos.',
+    descripcion: 'Asistente inteligente conectado al catálogo en tiempo real para recomendar mangas, consultar stock, precios, tomos y resolver dudas de la tienda.',
+    estado: 'Implementado',
+    iconoEstado: 'fa-solid fa-circle-check text-success',
+  },
+  {
+    icono: 'fa-users-gear',
+    version: 'v1.3 Comunidad',
+    titulo: 'Comunidad & Noticias',
+    descripcion: 'Espacio activo para sugerir nuevos mangas al catálogo, votar peticiones de otros lectores, comentar y leer noticias actualizadas del mundo manga.',
+    estado: 'Implementado',
+    iconoEstado: 'fa-solid fa-circle-check text-success',
+  },
+  {
+    icono: 'fa-heart',
+    version: 'v1.4 Kaguya',
+    titulo: 'Lista de Deseos Inteligente',
+    descripcion: 'Guarda tus tomos pendientes, recibe alertas automáticas de reposición de stock, notificaciones de preventas y calcula cuánto te falta para completar tu colección.',
     estado: 'En desarrollo',
     iconoEstado: 'fa-regular fa-clock',
   },
   {
-    icono: 'fa-heart',
-    version: 'v1.1 Kaguya',
-    titulo: 'Lista de Deseos Inteligente',
-    descripcion: 'Guarda tus tomos pendientes, recibe alertas automáticas de reposición de stock, notificaciones de preventas y calcula cuánto te falta para completar tu colección.',
-    estado: 'Diseño funcional',
-    iconoEstado: 'fa-solid fa-spinner',
-  },
-  {
     icono: 'fa-trophy',
-    version: 'v1.4 Logros',
+    version: 'v1.5 Logros',
     titulo: 'Sistema de Logros e Insignias',
-    descripcion: 'Desbloquea logros estilo plataforma de videojuegos al completar colecciones de mangas, realizar lecturas continuas o participar en intercambios de tomos usados.',
+    descripcion: 'Desbloquea logros estilo plataforma de videojuegos al completar colecciones de mangas, realizar lecturas continuas o participar activamente en la comunidad.',
     estado: 'Planificado',
     iconoEstado: 'fa-regular fa-calendar',
   },
   {
-    icono: 'fa-users-gear',
-    version: 'v2.0 Comunidad',
-    titulo: 'Marketplace & Comunidad',
-    descripcion: 'Publica reseñas, califica obras, sigue a otros coleccionistas e intercambia o compra mangas usados directamente entre usuarios bajo nuestro sistema de certificación.',
-    estado: 'Expansión futura',
-    iconoEstado: 'fa-solid fa-box-archive',
-  },
-  {
     icono: 'fa-chart-pie',
-    version: 'v1.3 Stats',
+    version: 'v1.6 Stats',
     titulo: 'Estadísticas del Coleccionista',
     descripcion: 'Obtén métricas de lectura, porcentaje de mangas leídos, autores favoritos, tiempo invertido y valoración estimada de tu biblioteca física y digital.',
     estado: 'Planificado',
@@ -41,7 +41,7 @@ const hojaRuta = [
   },
   {
     icono: 'fa-mobile-screen-button',
-    version: 'v2.1 Mobile',
+    version: 'v2.0 Mobile',
     titulo: 'Integraciones Sync & App',
     descripcion: 'Sincronización directa con AniList/MyAnimeList, notificaciones push para preventas y aplicación móvil con modo de lectura offline para tus tomos digitales.',
     estado: 'Expansión futura',
@@ -56,12 +56,12 @@ export const Proximamente = () => (
         Hoja de ruta &amp; upgrades
       </span>
       <p className="roadmap-intro text-secondary mx-auto mb-0">
-        Estamos trabajando para llevar la experiencia de MangaFlow al siguiente nivel.
-        Revisa las características que se integrarán próximamente a la plataforma.
+        Conoce las últimas funcionalidades integradas en MangaFlow y las próximas mejoras
+        que seguimos desarrollando para llevar tu colección al siguiente nivel.
       </p>
     </header>
 
-    <section className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" aria-label="Próximas mejoras">
+    <section className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" aria-label="Hoja de ruta de mejoras">
       {hojaRuta.map(mejora => (
         <div className="col" key={mejora.version}>
           <article className="roadmap-card h-100 p-4">
@@ -74,7 +74,9 @@ export const Proximamente = () => (
             <h2 className="fw-bold text-white mb-2 fs-5">{mejora.titulo}</h2>
             <p className="text-secondary small mb-4">{mejora.descripcion}</p>
             <div className="roadmap-status mt-auto d-flex justify-content-between align-items-center text-secondary small pt-3">
-              <span>Estado: {mejora.estado}</span>
+              <span className={mejora.estado === 'Implementado' ? 'text-success fw-semibold' : ''}>
+                Estado: {mejora.estado}
+              </span>
               <i className={mejora.iconoEstado} aria-hidden="true" />
             </div>
           </article>
