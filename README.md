@@ -1,75 +1,46 @@
-# React + TypeScript + Vite
+# MangaFlow - Frontend Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación web de **MangaFlow**, plataforma de gestión y venta de mangas en formato físico y digital desarrollada con **React**, **TypeScript** y **Vite**, conectada a la arquitectura de microservicios de Spring Boot a través de un **API Gateway**.
 
-Currently, two official plugins are available:
+* **Casa Matriz y Punto de Retiro:** Ahumada 85, Eurocentro, Santiago (Planta -1, Local 12).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Tecnologías utilizadas
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **React 19** + **TypeScript**
+- **Vite** (entorno de desarrollo y empaquetado de producción)
+- **React Router DOM** (navegación SPA y rutas protegidas por rol)
+- **CSS Modular / Diseño Responsivo** (tema oscuro personalizado)
+- **Docker + Nginx** (despliegue contenedorizado en conjunto con el backend)
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Funcionalidades principales
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+| Módulo | Ruta | Descripción |
+|---|---|---|
+| **Inicio y Catálogo** | `/`, `/catalogo` | Exploración de mangas por demografía (`Shonen`, `Seinen`, `Shojo`, etc.), búsqueda, detalle de obra, cantidad de tomos, stock disponible y formatos físico/digital. |
+| **Próximamente** | `/proximamente` | Vista previa de próximos lanzamientos y preventas del catálogo. |
+| **Noticias** | `/noticias` | Publicación y lectura de novedades del mundo del manga/anime con carga de portadas y artículos completos. |
+| **Comunidad** | `/comunidad` | Ranking de peticiones de mangas sugeridos por usuarios, sistema de votación (`Sí` / `No`) y comentarios en tiempo real. |
+| **Carrito y Pedidos** | `/carrito`, `/cuenta` | Gestión de carrito de compras, historial de pedidos, seguimiento de estado y edición de perfil de usuario. |
+| **Puntos y Descuentos** | `/puntos` | Consulta de puntos acumulados por compras y canje de beneficios/cupones (`DIGITAL_A_FISICO`). |
+| **Contacto** | `/contacto` | Formulario de contacto y soporte conectado a `formularios-service`. |
+| **Panel Administrador** | `/admin` | Gestión integral de mangas, stock, usuarios, pedidos, noticias, peticiones de comunidad y mensajes de contacto (roles `ADMINISTRADOR` / `OPERADOR`). |
+| **Asistente Virtual P-KO** | Widget global | Chatbot interactivo conectado a `/mangas/pko/chat` que consulta precios, stock, tomos, recomendaciones y reglas de la tienda directo desde MySQL. |
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+---
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Estructura del proyecto
 
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+```text
+src/
+├── componentes/
+│   ├── atomos/         # Elementos base reutilizables (botones, badges, inputs)
+│   ├── moleculas/      # Tarjetas de manga, filtros, modales
+│   └── organismos/     # Cabecera, PiePagina, AsistentePko
+├── context/            # Estado global de autenticación (JWT) y carrito
+├── paginas/            # Vistas principales (Catalogo, Noticias, Comunidad, Admin, Cuenta, etc.)
+├── services/           # Clientes HTTP hacia el API Gateway (http://localhost:8090)
+└── types/              # Interfaces y tipos TypeScript
